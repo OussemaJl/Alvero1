@@ -191,6 +191,15 @@ a.ct:hover{background:rgba(230,200,135,.1);transform:translateY(-2px)}
   .item .name,.sec-head h2{color:#111}.item .desc{color:#444}.item .price{color:#7a5a16}
   section.cat{break-inside:avoid-page;padding-top:30px}
 }
+
+/* mobile safety: nothing may push the page wider than the screen */
+html,body{max-width:100%;overflow-x:clip}
+.items{grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.items.c2,.items.c3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.items>*,.item .row>*{min-width:0}
+.item .name{overflow-wrap:anywhere}
+.item .row{flex-wrap:wrap}
+img,video,iframe,svg{max-width:100%}
 </style>
 </head>
 <body>
