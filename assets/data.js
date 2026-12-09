@@ -1,7 +1,7 @@
 /* ======================= CONFIG ======================= */
 const HERO_VIDEO = matchMedia("(min-width:900px)").matches ? "assets/video/v08.mp4" : "assets/video/v12.mp4";
 const REEL = ["v03","v02","v05","v12","v11","v14","v06","v09","v07","v15","v16","v17","v01","v08","v04"];
-const PHOTOS = ["seafood-pasta","paella","pasta-skewers","platter","salad","sandwich","soup","pasta-pesto","table","grill-plate","seafood-pasta-2"];
+const PHOTOS = ["gallery-01","gallery-02","gallery-03","gallery-04","gallery-05","gallery-06","gallery-07","gallery-08","gallery-09","gallery-10","gallery-11"];
 
 /* ======================= DATA ======================= */
 const L = (title, items, o={}) => ({type:"list", title, items, ...o});
