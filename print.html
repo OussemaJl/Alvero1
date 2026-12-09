@@ -174,7 +174,7 @@ const pagesHTML = [];
 pagesHTML.push(page(`
   <img class="logo" src="assets/img/logo.png" alt="Al Vero">
   <div class="eyebrow" style="font-size:9.5px">La cuisine méditerranéenne</div>
-  ${arch("table","","")}
+  ${arch("gallery-06","","")}
   <h1><span>MENU</span></h1>
   <div class="eyebrow" style="font-size:10px;opacity:.9">Sousse · Tunisie</div>
   <div class="flag"><i></i><i></i><i></i></div>
@@ -189,18 +189,18 @@ pagesHTML.push(page(head("Pizzas &amp; <em>Pâtes</em>",null,"Four à pierre · 
 
 /* 3 — sandwichs, salades, bowls */
 pagesHTML.push(page(head("Sandwichs <em>&amp;</em> Salades",null,"Pain puccia · Frais &amp; généreux") +
-  g2(B("sandwichs",0)+B("sandwichs",1)+B("sandwichs",2), B("salades",0)+B("salades",3)+arch("salad","height:64mm",S("sandwichs").photo?"Salade généreuse":"")) +
+  g2(B("sandwichs",0)+B("sandwichs",1)+B("sandwichs",2), B("salades",0)+B("salades",3)+arch("gallery-04","height:64mm",S("sandwichs").photo?"Salade généreuse":"")) +
   g2(B("salades",1), B("salades",2)),3));
 
 /* 4 — plats */
 pagesHTML.push(page(head("Nos <em>plats</em>",null,"Du terroir à la mer") +
-  g2(B("plats",0)+B("plats",2)+B("plats",3)+arch("paella","","Paella royale terre &amp; mer","grow"),
-     B("plats",1)+B("plats",4)+B("plats",5)+arch("seafood-pasta","","Spaghetti fruits de mer","grow"),"fillh"),4));
+  g2(B("plats",0)+B("plats",2)+B("plats",3)+arch("gallery-03","","Paella royale terre &amp; mer","grow"),
+     B("plats",1)+B("plats",4)+B("plats",5)+arch("gallery-02","","Spaghetti fruits de mer","grow"),"fillh"),4));
 
 /* 5 — ciao mattina + boissons */
 pagesHTML.push(page(head("Ciao <em>Mattina</em>","Petits-déjeuners &amp; douceurs") +
   g2(B("matin",0)+B("matin",1)+B("matin",5)+B("matin",6), B("matin",2)+B("matin",3)+B("matin",4)+B("boissons",0)) +
-  `<div style="display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:5mm;height:60mm;align-items:end;margin-top:1mm">${arch("grill-plate","height:50mm")}${arch("platter","height:60mm")}${arch("pasta-skewers","height:50mm")}</div><div class="foot">Bon appétit !</div>`,5));
+  `<div style="display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:5mm;height:60mm;align-items:end;margin-top:1mm">${arch("gallery-05","height:50mm")}${arch("gallery-09","height:60mm")}${arch("gallery-07","height:50mm")}</div><div class="foot">Bon appétit !</div>`,5));
 
 /* 6 — contact */
 const ic = {
@@ -217,7 +217,7 @@ pagesHTML.push(page(`<div style="flex:1;display:flex;flex-direction:column;text-
    <div class="ct"><div class="ico">${ic.pin}</div><div><small>Adresse</small><b>Khzema Ouest, Rue Imam Boukhari</b><span style="display:block;color:var(--muted);font-size:11px">Sousse, Tunisie</span></div></div>
   </div>
   <p style="font:400 38px/1.1 var(--script);color:var(--gold);margin-top:10mm">Mangez bien… vivez à l'italienne</p>
-  <div style="display:flex;justify-content:center;align-items:flex-end;gap:7mm;margin-top:9mm">${arch("paella","width:58mm;height:62mm")}${arch("seafood-pasta-2","width:58mm;height:62mm")}</div>
+  <div style="display:flex;justify-content:center;align-items:flex-end;gap:7mm;margin-top:9mm">${arch("gallery-03","width:58mm;height:62mm")}${arch("gallery-01","width:58mm;height:62mm")}</div>
   </div>`,0));
 
 document.getElementById("pages").innerHTML = pagesHTML.join("");
