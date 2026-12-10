@@ -98,18 +98,39 @@
   var lastSent = -1;
   function active() { return base + (start ? (Date.now() - start) / 1000 : 0); }
   function save() { try { sessionStorage.setItem("av_t", String(active())); } catch (e) {} }
+  // scroll depth (0-100 %): furthest point reached during the session
+  var maxScroll = 0; try { maxScroll = parseInt(sessionStorage.getItem("av_sc"), 10) || 0; } catch (e) {}
+  function readScroll() {
+    var d = document.documentElement, h = Math.max(d.scrollHeight, document.body ? document.body.scrollHeight : 0) - window.innerHeight;
+    var p = h > 0 ? Math.round(((window.pageYOffset || d.scrollTop || 0) / h) * 100) : 100;
+    if (p > maxScroll) { maxScroll = Math.min(100, p); try { sessionStorage.setItem("av_sc", String(maxScroll)); } catch (e) {} }
+  }
+  window.addEventListener("scroll", readScroll, { passive: true });
+  var noScrollCol = false; try { noScrollCol = sessionStorage.getItem("av_nosc") === "1"; } catch (e) {}
+  var lastKey = "";
   function ping(force) {
-    var s = Math.min(7200, Math.round(active()));
-    if (s < 1 || (!force && s === lastSent)) return;
-    lastSent = s;
-    post("visit_pings", { site: C.site, sid: sid, visitor: vid, seconds: s });
+    readScroll();
+    var s = Math.min(7200, Math.round(active())), key = s + "|" + maxScroll;
+    if (s < 1 || (!force && key === lastKey)) return;
+    lastKey = key; lastSent = s;
+    var row = { site: C.site, sid: sid, visitor: vid, seconds: s };
+    if (noScrollCol) { post("visit_pings", row); return; }
+    row.scroll = maxScroll;
+    // if the database has no "scroll" column yet, fall back to the old format so time tracking never breaks
+    fetch(C.url + "/rest/v1/visit_pings", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", apikey: C.key, Authorization: "Bearer " + C.key, Prefer: "return=minimal" },
+      body: JSON.stringify(row)
+    }).then(function (r) {
+      if (r.status === 400) { noScrollCol = true; try { sessionStorage.setItem("av_nosc", "1"); } catch (e) {} delete row.scroll; post("visit_pings", row); }
+    }).catch(function () {});
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { base = active(); start = null; save(); ping(true); }
     else { start = Date.now(); }
   });
   window.addEventListener("pagehide", function () { base = active(); start = null; save(); ping(true); });
-  setInterval(function () { if (start) { save(); ping(false); } }, 30000);
+  setInterval(function () { if (start) { save(); ping(false); } }, 15000);
 
 
   // ---- the visit row: once per browser session, and ONLY once the visitor has shared their position ----

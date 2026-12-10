@@ -58,6 +58,8 @@ button.okb{padding:4px 10px;font-size:12.5px;border-radius:8px;background:var(--
 .vb:hover{background:var(--gold);color:#0f2a20}
 .pl{white-space:normal;display:inline-block;max-width:340px;vertical-align:middle}
 .hide{display:none!important}
+.scr{display:inline-block;width:54px;height:7px;border-radius:7px;background:rgba(244,234,214,.14);vertical-align:middle;overflow:hidden}
+.scr u{display:block;height:100%;background:var(--gold);text-decoration:none}
 </style>
 </head>
 <body>
@@ -119,10 +121,10 @@ button.okb{padding:4px 10px;font-size:12.5px;border-radius:8px;background:var(--
     <div class="tw"><table><thead><tr><th>#</th><th>Nom du visiteur</th><th>Modèle</th><th>Nb de visites</th><th>Temps total</th><th>Lieu</th></tr></thead><tbody id="top5"></tbody></table></div>
 
     <h2>Par visiteur</h2>
-    <div class="tw"><table><thead><tr><th>Date</th><th>Nom du visiteur</th><th>Modèle</th><th>Appareil</th><th>Nb de visites</th><th>Temps total</th><th>Temps moyen</th><th>Lieu</th></tr></thead><tbody id="vrows"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Date</th><th>Statut</th><th>Nom du visiteur</th><th>Modèle</th><th>Appareil</th><th>Nb de visites</th><th>Temps total</th><th>Temps moyen</th><th>Défilement</th><th>Lieu</th></tr></thead><tbody id="vrows"></tbody></table></div>
 
     <h2>Journal des visites</h2>
-    <div class="tw"><table><thead><tr><th>Date</th><th>Site</th><th>Visiteur</th><th>Modèle</th><th>Système</th><th>Navigateur</th><th>Durée</th><th>Écran</th><th>Langue</th><th>Lieu</th><th>Provenance</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Date</th><th>Statut</th><th>Site</th><th>Visiteur</th><th>Modèle</th><th>Système</th><th>Navigateur</th><th>Durée</th><th>Défilement</th><th>Écran</th><th>Langue</th><th>Lieu</th><th>Provenance</th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>
 </div>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -158,7 +160,12 @@ function nice(m){
   return m;
 }
 
-let token = sessionStorage.getItem("av_tok"), data = [], dur = {}, geo = {};
+let token = sessionStorage.getItem("av_tok"), data = [], dur = {}, geo = {}, scr = {}, seen = {};
+const ONLINE_MS = 45000;
+const lastSeen = v => Math.max(seen[v.sid]||0, Date.parse(v.created_at)||0);
+const isOn = v => Date.now() - lastSeen(v) < ONLINE_MS;
+const stBadge = on => on ? '<span class="st a">● En ligne</span>' : '<span class="st r">Hors ligne</span>';
+const scrCell = p => p==null ? '<span class="sub">–</span>' : `<span class="scr"><u style="width:${Math.max(3,p)}%"></u></span> <b>${p} %</b>`;
 // place cell: address text (reverse-geocoded here, cached) + "Voir position" button
 const pcache = JSON.parse(localStorage.getItem("av_places")||"{}");
 const pkey = g => (+g.lat).toFixed(4)+","+(+g.lon).toFixed(4);
@@ -275,9 +282,16 @@ async function load(){
   try{
     data = await fetchAll("/rest/v1/visits?select=*&order=created_at.desc"+lo+hi+site);
     dur = {};
-    let pings = [];
-    try{ pings = await fetchAll("/rest/v1/visit_pings?select=sid,seconds&order=id.asc"+lo+site); }catch(e){ if(e.message==="401") return; }
-    pings.forEach(p=>{ if(p.seconds>(dur[p.sid]||0)) dur[p.sid]=p.seconds; });
+    let pings = []; scr = {}; seen = {};
+    // newest format first (scroll + created_at); older databases fall back to fewer columns
+    for(const cols of ["sid,seconds,scroll,created_at","sid,seconds,created_at","sid,seconds"]){
+      try{ pings = await fetchAll("/rest/v1/visit_pings?select="+cols+"&order=id.asc"+lo+site); break; }catch(e){ if(e.message==="401") return; }
+    }
+    pings.forEach(p=>{
+      if(p.seconds>(dur[p.sid]||0)) dur[p.sid]=p.seconds;
+      if(p.scroll!=null && p.scroll>(scr[p.sid]??-1)) scr[p.sid]=p.scroll;
+      if(p.created_at){ const t=Date.parse(p.created_at); if(t>(seen[p.sid]||0)) seen[p.sid]=t; }
+    });
     names = {};
     try{ (await fetchAll("/rest/v1/visitor_names?select=visitor,name")).forEach(n=>names[n.visitor]=n.name); }catch(e){ if(e.message==="401") return; }
     geo = {};
@@ -321,14 +335,14 @@ function render(){
 
   // per visitor
   const vm = {};
-  data.forEach(v=>{ const k=v.visitor||"?"; const o = vm[k] || (vm[k]={id:k,n:0,t:0,last:v.created_at,model:"",device:"",v}); o.n++; o.t+=sdur(v); if(!o.model && v.model) o.model=v.model; if(!o.device) o.device=v.device; if(v.created_at>o.last) o.last=v.created_at; });
+  data.forEach(v=>{ const k=v.visitor||"?"; const o = vm[k] || (vm[k]={id:k,n:0,t:0,last:v.created_at,model:"",device:"",v}); o.n++; o.t+=sdur(v); if(!o.model && v.model) o.model=v.model; if(!o.device) o.device=v.device; if(v.created_at>o.last) o.last=v.created_at; if(isOn(v)) o.on=true; if(scr[v.sid]!=null && scr[v.sid]>(o.sc??-1)) o.sc=scr[v.sid]; });
   data.forEach(v=>{ const o=vm[v.visitor||"?"]; if(geo[v.sid] && (!o.g || v.created_at>o.gAt)){ o.g=v; o.gAt=v.created_at; } });
   const vis = Object.values(vm).sort((a,b)=>b.n-a.n || b.t-a.t);
   const pl = o => posLink(o.g||o.v);
   $("#top5").innerHTML = vis.slice(0,5).map((o,i)=>`<tr><td>${i+1}</td><td>${nameCell(o)}</td><td>${esc(nice(o.model)||"–")}</td><td><b>${o.n}</b></td><td>${fdur(o.t)}</td><td>${pl(o)}</td></tr>`).join("") || `<tr><td colspan="6" class="sub">Aucune visite</td></tr>`;
-  $("#vrows").innerHTML = vis.map(o=>`<tr><td>${fdate(o.last)}</td><td>${nameCell(o)}</td><td>${esc(nice(o.model)||"–")}</td><td>${esc(o.device||"")}</td><td><b>${o.n}</b></td><td>${fdur(o.t)}</td><td>${fdur(o.t/o.n)}</td><td>${pl(o)}</td></tr>`).join("") || `<tr><td colspan="8" class="sub">Aucune visite sur cette période</td></tr>`;
+  $("#vrows").innerHTML = vis.map(o=>`<tr><td>${fdate(o.last)}</td><td>${stBadge(o.on)}</td><td>${nameCell(o)}</td><td>${esc(nice(o.model)||"–")}</td><td>${esc(o.device||"")}</td><td><b>${o.n}</b></td><td>${fdur(o.t)}</td><td>${fdur(o.t/o.n)}</td><td>${scrCell(o.sc)}</td><td>${pl(o)}</td></tr>`).join("") || `<tr><td colspan="10" class="sub">Aucune visite sur cette période</td></tr>`;
 
-  $("#rows").innerHTML = data.slice(0,500).map(v=>`<tr><td>${fdate(v.created_at)}</td><td>${esc(v.site)}</td><td>${names[v.visitor]?`<b>${esc(names[v.visitor])}</b>`:`<code>${esc(short(v.visitor))}</code>`}</td><td>${esc(nice(v.model)||"")}</td><td>${esc(v.os||"")}</td><td>${esc(v.browser||"")}</td><td>${fdur(sdur(v))}</td><td>${esc(v.screen||"")}</td><td>${esc(v.lang||"")}</td><td>${posLink(v)}</td><td>${esc(v.referrer||"")}</td></tr>`).join("") || `<tr><td colspan="11" class="sub">Aucune visite sur cette période</td></tr>`;
+  $("#rows").innerHTML = data.slice(0,500).map(v=>`<tr><td>${fdate(v.created_at)}</td><td>${stBadge(isOn(v))}</td><td>${esc(v.site)}</td><td>${names[v.visitor]?`<b>${esc(names[v.visitor])}</b>`:`<code>${esc(short(v.visitor))}</code>`}</td><td>${esc(nice(v.model)||"")}</td><td>${esc(v.os||"")}</td><td>${esc(v.browser||"")}</td><td>${fdur(sdur(v))}</td><td>${scrCell(scr[v.sid])}</td><td>${esc(v.screen||"")}</td><td>${esc(v.lang||"")}</td><td>${posLink(v)}</td><td>${esc(v.referrer||"")}</td></tr>`).join("") || `<tr><td colspan="13" class="sub">Aucune visite sur cette période</td></tr>`;
   $("#who").textContent = ($("#scope").value==="all"?"Les 2 sites":$("#scope").value)+" · "+(d1==="all"?"toute la période":d1===d2?d1:d1+" → "+d2)+" · "+data.length+" visite(s)";
   document.querySelectorAll("#quick button").forEach(b=>b.classList.toggle("on",b.dataset.q===curQ));
   stamp();
@@ -370,12 +384,14 @@ async function start(){ $("#login").classList.add("hide"); $("#app").classList.r
 $("#ord-all").onclick = () => { ordAll = !ordAll; renderOrders(); };
 $("#scope").addEventListener("change", loadOrders);
 $("#login").onsubmit = async e => { e.preventDefault(); $("#err").textContent=""; try{ await login($("#em").value.trim(),$("#pw").value); $("#pw").value=""; start(); }catch(x){ $("#err").textContent = x.message; } };
+// auto-sync: refresh every 15 s (not while typing a visitor name, nor while the tab is hidden)
+setInterval(()=>{ const a=document.activeElement; if(token && !document.hidden && !(a && a.classList && a.classList.contains("nm"))) load(); }, 15000);
 $("#nopos").onchange = load; $("#refresh").onclick = load; $("#scope").onchange = load; $("#out").onclick = logout;
 document.querySelectorAll("#quick button").forEach(b=>b.onclick=()=>quick(b.dataset.q));
 $("#apply").onclick = () => { let a=$("#d1").value, b=$("#d2").value; if(!a) return; if(!b) b=a; if(b<a) [a,b]=[b,a]; d1=a; d2=b; curQ=""; load(); };
 $("#csv").onclick = () => {
-  const h=["created_at","site","visitor","device","model","os","browser","screen","lang","tz","referrer","seconds","lat","lon"];
-  const val=(v,k)=>k==="seconds"?sdur(v):k==="model"?nice(v.model):k==="lat"||k==="lon"?(geo[v.sid]?geo[v.sid][k]:""):(v[k]||"");
+  const h=["created_at","site","visitor","device","model","os","browser","screen","lang","tz","referrer","seconds","scroll","lat","lon"];
+  const val=(v,k)=>k==="seconds"?sdur(v):k==="scroll"?(scr[v.sid]??""):k==="model"?nice(v.model):k==="lat"||k==="lon"?(geo[v.sid]?geo[v.sid][k]:""):(v[k]||"");
   const csv=[h.join(",")].concat(data.map(v=>h.map(k=>'"'+String(val(v,k)).replace(/"/g,'""')+'"').join(","))).join("\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"})); a.download="visites-"+C.site+"-"+d1+"_"+d2+".csv"; a.click();
 };
